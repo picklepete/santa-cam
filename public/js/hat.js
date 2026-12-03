@@ -45,7 +45,7 @@ export class Hat {
     this.theta = clamp(this.theta + this.omega * step, -0.3, 1.65)
   }
 
-  draw(ctx, lm, f, alpha, dt) {
+  draw(ctx, lm, f, alpha, dt, colours) {
     const origin = add(add(lm[10], mul(f.down, 0.02 * f.w)), mul(f.right, f.yaw * 0.06 * f.w))
     this.simulate(origin, f, dt)
     if (alpha <= 0.01) return
@@ -55,7 +55,7 @@ export class Hat {
     ctx.translate(origin.x, origin.y)
     ctx.rotate(f.roll)
     ctx.scale(f.w * (1 - 0.18 * Math.abs(f.yaw)), f.w)
-    this.drawCrown(ctx)
+    this.drawCrown(ctx, colours)
     this.drawBrim(ctx)
     ctx.restore()
   }
@@ -68,7 +68,7 @@ export class Hat {
     return { pts, tip }
   }
 
-  drawCrown(ctx) {
+  drawCrown(ctx, colours) {
     const { pts, tip } = this.centreline()
     const left = []
     const right = []
@@ -92,9 +92,9 @@ export class Hat {
     ctx.shadowBlur = 20
     ctx.shadowOffsetY = 5
     const grad = ctx.createLinearGradient(-0.65, -0.6, 1.3, -0.2)
-    grad.addColorStop(0, '#ef3f51')
-    grad.addColorStop(0.5, '#c8182d')
-    grad.addColorStop(1, '#7e0c18')
+    grad.addColorStop(0, colours.hatLight)
+    grad.addColorStop(0.5, colours.hatMid)
+    grad.addColorStop(1, colours.hatDark)
     ctx.fillStyle = grad
     ctx.beginPath()
     splinePath(ctx, outline, true)
@@ -103,7 +103,7 @@ export class Hat {
 
     // Highlight up the left side.
     ctx.lineCap = 'round'
-    ctx.strokeStyle = 'rgba(255,170,180,0.22)'
+    ctx.strokeStyle = colours.hatHighlight
     ctx.lineWidth = 0.07
     ctx.beginPath()
     splinePath(ctx, left.slice(1, 11).map((p) => add(p, { x: 0.1, y: 0 })), false)

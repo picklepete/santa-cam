@@ -8,6 +8,7 @@
   --muted: #8da0bf;
   --red: #d42a3b;
   --red-dark: #9e1222;
+  --outfit: var(--red);
   --green: #4cd38a;
   --amber: #f2b94b;
   --radius: 14px;
@@ -206,6 +207,52 @@ body {
 
 .slider__value {
   color: var(--muted);
+}
+
+.slider__key {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font: 11px/16px ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.outfit-fill {
+  fill: var(--outfit);
+  transition: fill 0.3s;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.swatch {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.35), transparent 55%), var(--swatch);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.swatch:hover {
+  transform: scale(1.08);
+}
+
+.swatch[aria-checked='true'] {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--swatch);
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 4px;
 }
 
 .slider input {

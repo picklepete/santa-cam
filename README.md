@@ -39,11 +39,12 @@ Link 2C ──► OBS camera layer (full quality) ──────────
 | Beard, moustache, brows | `B` |
 | Suit | `U` |
 | Snow | `S` |
+| Outfit colour: red, green, blue, purple, pink, gold | `C` (`Shift+C` goes back) |
 | Send a reindeer now | `R` |
 | Send a snowman now | `N` |
 | Tracking points (debug) | `D` |
 
-Snowfall goes from a flurry to a blizzard. Double-click the wind slider to
+**Outfit** sets the colour of the hat and suit; red is the default. Snowfall goes from a flurry to a blizzard. Double-click the wind slider to
 reset it to calm. **Reindeer visits** sets how often a reindeer drops by on its
 own (Never, Rarely ≈ every 2 min, Sometimes ≈ 1 min, Often ≈ 15–30 s); it
 appears on the side of the picture away from your face. Settings are

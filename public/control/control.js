@@ -1,4 +1,6 @@
 // Control panel: switches and sliders that change the overlay live.
+import { OUTFITS, findOutfit, palette } from '/js/outfits.js'
+
 const KEYS = { h: 'hat', b: 'beard', u: 'suit', s: 'snow' }
 
 const $ = (id) => document.getElementById(id)
@@ -11,6 +13,18 @@ const debug = $('debug')
 const reindeerRate = $('reindeerRate')
 const sendReindeer = $('send-reindeer')
 const sendSnowman = $('send-snowman')
+const swatches = OUTFITS.map((o) => {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'swatch'
+  button.setAttribute('role', 'radio')
+  button.setAttribute('aria-label', o.label)
+  button.title = o.label
+  button.style.setProperty('--swatch', palette(o).coatMid)
+  button.addEventListener('click', () => update({ outfit: o.id }))
+  $('swatches').append(button)
+  return { outfit: o, button }
+})
 
 let state = null
 
@@ -62,6 +76,14 @@ function render() {
   sendReindeer.disabled = !state.enabled
   sendSnowman.disabled = !state.enabled
   debug.checked = state.debug
+  const outfit = findOutfit(state.outfit)
+  panel.style.setProperty('--outfit', palette(outfit).coatMid)
+  $('outfit-value').textContent = outfit.label
+  for (const { outfit: o, button } of swatches) {
+    const chosen = o.id === outfit.id
+    button.setAttribute('aria-checked', String(chosen))
+    button.tabIndex = chosen ? 0 : -1
+  }
 }
 
 function renderStatus(s) {
@@ -120,6 +142,19 @@ debug.addEventListener('change', () => update({ debug: debug.checked }))
 reindeerRate.addEventListener('input', () =>
   update({ reindeerRate: Number(reindeerRate.value) }, { immediate: false })
 )
+function nextOutfit(step) {
+  const i = OUTFITS.findIndex((o) => o.id === findOutfit(state.outfit).id)
+  update({ outfit: OUTFITS[(i + step + OUTFITS.length) % OUTFITS.length].id })
+}
+// Arrow keys move between swatches, like any radio group.
+$('swatches').addEventListener('keydown', (e) => {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+  if (!step) return
+  e.preventDefault()
+  nextOutfit(step)
+  swatches.find((s) => s.outfit.id === state.outfit)?.button.focus()
+})
+
 const callReindeer = () => {
   if (state?.enabled) post('/api/reindeer')
 }
@@ -138,6 +173,7 @@ document.addEventListener('keydown', (e) => {
   else if (key === 'd') update({ debug: !state.debug })
   else if (key === 'r') callReindeer()
   else if (key === 'n') callSnowman()
+  else if (key === 'c') nextOutfit(e.shiftKey ? -1 : 1)
   else if (KEYS[key]) update({ [KEYS[key]]: !state[KEYS[key]] })
 })
 

@@ -25,7 +25,7 @@
       <section class="tiles" id="tiles" aria-label="Effects">
         <button class="tile" type="button" data-key="hat" aria-pressed="true">
           <svg class="tile__icon" viewBox="0 0 48 48" aria-hidden="true">
-            <path d="M9 34C10 20 18 9 28 9c6 0 9 5 11 12-3-3-6-4-9-3 2 5 3 11 3 16z" fill="#d42a3b" />
+            <path class="outfit-fill" d="M9 34C10 20 18 9 28 9c6 0 9 5 11 12-3-3-6-4-9-3 2 5 3 11 3 16z" />
             <rect x="6" y="32" width="30" height="8" rx="4" fill="#f4f6f9" />
             <circle cx="40" cy="22" r="5" fill="#f4f6f9" />
           </svg>
@@ -43,7 +43,7 @@
         </button>
         <button class="tile" type="button" data-key="suit" aria-pressed="true">
           <svg class="tile__icon" viewBox="0 0 48 48" aria-hidden="true">
-            <path d="M6 42c0-14 6-22 12-24l6 4 6-4c6 2 12 10 12 24z" fill="#d42a3b" />
+            <path class="outfit-fill" d="M6 42c0-14 6-22 12-24l6 4 6-4c6 2 12 10 12 24z" />
             <path d="M16 17c3 4 13 4 16 0l2 3c-4 6-16 6-20 0z" fill="#f4f6f9" />
             <rect x="21" y="23" width="6" height="19" fill="#f4f6f9" />
           </svg>
@@ -60,6 +60,16 @@
           <span class="tile__name">Snow</span>
           <kbd class="tile__key">S</kbd>
         </button>
+      </section>
+
+      <section class="sliders" aria-labelledby="outfit-name">
+        <div class="slider">
+          <span class="slider__head">
+            <span class="slider__name" id="outfit-name">Outfit <kbd class="slider__key">C</kbd></span>
+            <output class="slider__value" id="outfit-value"></output>
+          </span>
+          <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="outfit-name"></div>
+        </div>
       </section>
 
       <section class="sliders" id="sliders">

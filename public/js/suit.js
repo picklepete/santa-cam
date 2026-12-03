@@ -69,7 +69,7 @@ export class Suit {
     this.sprite = puffSprite
   }
 
-  draw(ctx, g, alpha) {
+  draw(ctx, g, alpha, colours) {
     if (!g || alpha <= 0.01) return
     const { U, Dn, S } = g
     const far = 3 * S
@@ -81,11 +81,11 @@ export class Suit {
 
     // Coat.
     const grad = ctx.createLinearGradient(g.outerL.x, g.outerL.y, g.outerR.x, g.outerR.y)
-    grad.addColorStop(0, '#6f0914')
-    grad.addColorStop(0.2, '#b3162a')
-    grad.addColorStop(0.45, '#d42a3b')
-    grad.addColorStop(0.75, '#bf1d30')
-    grad.addColorStop(1, '#650812')
+    grad.addColorStop(0, colours.coatEdge)
+    grad.addColorStop(0.2, colours.coatShade)
+    grad.addColorStop(0.45, colours.coatMid)
+    grad.addColorStop(0.75, colours.coatLight)
+    grad.addColorStop(1, colours.coatDeep)
     ctx.fillStyle = grad
     ctx.beginPath()
     ctx.moveTo(bottomL.x, bottomL.y)
@@ -100,7 +100,7 @@ export class Suit {
     ctx.fill()
 
     // Folds under the arms.
-    ctx.strokeStyle = 'rgba(40,0,6,0.35)'
+    ctx.strokeStyle = colours.fold
     ctx.lineWidth = 0.035 * S
     ctx.lineCap = 'round'
     for (const [outer, side] of [[g.outerL, 1], [g.outerR, -1]]) {

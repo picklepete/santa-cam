@@ -49,10 +49,14 @@ const DEFAULT_STATE = {
   snowAmount: 0.45,
   wind: 0.15,
   reindeerRate: 0.45,
+  outfit: 'red',
   debug: false,
 }
 
-// key -> 'bool' or [min, max]
+// Keep in step with public/js/outfits.js.
+const OUTFITS = ['red', 'green', 'blue', 'purple', 'pink', 'gold']
+
+// key -> 'bool', [min, max], or { oneOf: [...] }
 const SCHEMA = {
   enabled: 'bool',
   hat: 'bool',
@@ -63,6 +67,7 @@ const SCHEMA = {
   snowAmount: [0, 1],
   wind: [-1, 1],
   reindeerRate: [0, 1],
+  outfit: { oneOf: OUTFITS },
 }
 
 function sanitize(patch) {
@@ -73,6 +78,8 @@ function sanitize(patch) {
     const value = patch[key]
     if (rule === 'bool') {
       if (typeof value === 'boolean') clean[key] = value
+    } else if (rule.oneOf) {
+      if (rule.oneOf.includes(value)) clean[key] = value
     } else if (typeof value === 'number' && Number.isFinite(value)) {
       clean[key] = Math.min(rule[1], Math.max(rule[0], value))
     }

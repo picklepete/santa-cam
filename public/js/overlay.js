@@ -6,6 +6,7 @@
 import { faceFrame, makePuffSprite } from './geometry.js'
 import { Beard } from './beard.js'
 import { Hat } from './hat.js'
+import { OutfitBlend, findOutfit } from './outfits.js'
 import { Reindeer } from './reindeer.js'
 import { Snow } from './snow.js'
 import { Snowman } from './snowman.js'
@@ -33,6 +34,7 @@ let settings = {
   snowAmount: 0.45,
   wind: 0.15,
   reindeerRate: 0.45,
+  outfit: 'red',
   debug: false,
 }
 
@@ -155,6 +157,7 @@ async function main() {
   const hat = new Hat(puffSprite)
   const beard = new Beard(puffSprite)
   const suit = new Suit(puffSprite)
+  const outfit = new OutfitBlend(findOutfit(settings.outfit))
   const snow = new Snow()
   const reindeer = new Reindeer()
   const snowman = new Snowman()
@@ -176,7 +179,7 @@ async function main() {
   let fpsStart = last
   let lastFrameNo = 0
 
-  function frame(now) {
+  function drawFrame(now) {
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
 
@@ -226,11 +229,12 @@ async function main() {
         tracking.height * map.scale)
     }
 
-    suit.draw(ctx, g, fade.suit * fade.shoulders)
+    const colours = outfit.update(findOutfit(settings.outfit), dt)
+    suit.draw(ctx, g, fade.suit * fade.shoulders, colours)
     snow.drawPiles(ctx, g, puffSprite, fade.layer)
     if (lastLm && fade.face > 0.01) {
       beard.draw(ctx, lastLm, lastF, fade.beard * fade.face)
-      hat.draw(ctx, lastLm, lastF, fade.hat * fade.face, dt)
+      hat.draw(ctx, lastLm, lastF, fade.hat * fade.face, dt, colours)
     }
 
     reindeer.update(now, canvas.width, canvas.height, {
@@ -254,6 +258,19 @@ async function main() {
     if (!on && fade.layer === 0) snow.clear()
 
     if (settings.debug) drawDebug(lm, g)
+  }
+
+  // A drawing error stops the loop; report it so the panel shows "Overlay error"
+  // instead of a frozen picture that still says Live.
+  function frame(now) {
+    try {
+      drawFrame(now)
+    } catch (e) {
+      const detail = `${e?.name || 'Error'}: ${e?.message || e}`
+      console.error(`Santa cam stopped drawing: ${detail}`)
+      setStage('failed', `Drawing: ${detail}`)
+      return
+    }
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
