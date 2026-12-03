@@ -22,12 +22,11 @@ Link 2C ──► OBS camera layer (full quality) ──────────
 
 ## Everyday use
 
-1. Run `./start.sh`. It starts the server and opens OBS.
-   **Always open OBS this way.** OBS's browser layer can only use the camera
-   when OBS is launched with the flags in the script.
-2. In OBS, click **Start Virtual Camera**.
-3. In Meet, Zoom or Teams, choose **OBS Virtual Camera** as your camera.
-4. Use the **Santa cam** dock in OBS (or http://127.0.0.1:8765/control) to
+1. Run `./start.sh`. It starts the server, opens OBS and switches on the
+   virtual camera. **Always open OBS this way.** OBS's browser layer can only
+   use the camera when OBS is launched with the flags in the script.
+2. In Meet, Zoom or Teams, choose **OBS Virtual Camera** as your camera.
+3. Use the **Santa cam** dock in OBS (or http://127.0.0.1:8765/control) to
    switch effects on and off.
 
 ### Control panel
@@ -64,6 +63,11 @@ other devices on the network can see the panel but can't change anything.
 - **Virtual camera missing in the meeting app:** the first time, macOS asks
   you to allow the OBS camera extension in System Settings → General →
   Login Items & Extensions → Camera Extensions. Restart the meeting app after.
+- **You can't hear anything, or Bluetooth headphones sound like a phone
+  call:** OBS is listening to your microphone, which switches the headphones
+  to call mode. OBS doesn't need audio here (the virtual camera is video
+  only). In OBS, go to Settings → Audio and set every Desktop Audio and
+  Mic/Auxiliary Audio device to **Disabled**.
 - **Overlay looks offset from your face:** keep the camera and overlay layers
   both filling the 1920×1080 canvas (Edit Transform → Reset in OBS).
 - Server log: `server.log` in this folder. Stop the server with
@@ -75,5 +79,6 @@ other devices on the network can see the panel but can't change anything.
 - The OBS scene "Scene" has two layers: **Link 2C camera** (video capture) and
   **Santa overlay** (browser source, `http://127.0.0.1:8765/`, 1920×1080).
 - The control panel is added as a custom browser dock.
+- OBS has no audio sources, so it never takes the microphone.
 - MediaPipe (`@mediapipe/tasks-vision`) comes from npm; the face and pose
   models are in `public/models/` (from Google's MediaPipe model storage).
