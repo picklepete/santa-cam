@@ -2,7 +2,8 @@
 
 Turns you into Santa on video calls: a hat with a floppy tail, a beard that
 moves when you talk, a Santa suit, snow that piles up on your shoulders, and a
-reindeer that pops in now and then to see how you're doing.
+reindeer that pops in now and then to see how you're doing. A snowman rises
+out of a snowdrift and waves at you whenever you send one.
 Everything runs on your Mac. Nothing is sent anywhere.
 
 ## How it works
@@ -39,6 +40,7 @@ Link 2C ──► OBS camera layer (full quality) ──────────
 | Suit | `U` |
 | Snow | `S` |
 | Send a reindeer now | `R` |
+| Send a snowman now | `N` |
 | Tracking points (debug) | `D` |
 
 Snowfall goes from a flurry to a blizzard. Double-click the wind slider to

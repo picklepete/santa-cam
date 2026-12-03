@@ -8,6 +8,7 @@ import { Beard } from './beard.js'
 import { Hat } from './hat.js'
 import { Reindeer } from './reindeer.js'
 import { Snow } from './snow.js'
+import { Snowman } from './snowman.js'
 import { Suit, shoulderGeometry } from './suit.js'
 import { createTracking } from './tracking.js'
 
@@ -42,7 +43,9 @@ events.addEventListener('state', (e) => {
 events.addEventListener('reload', () => location.reload())
 // Set once the drawing loop is running.
 let sendReindeer = () => {}
+let sendSnowman = () => {}
 events.addEventListener('reindeer', () => sendReindeer())
+events.addEventListener('snowman', () => sendSnowman())
 
 // ---------------------------------------------------------------------------
 // Status, shown in the debug HUD and sent to the control panel
@@ -154,9 +157,15 @@ async function main() {
   const suit = new Suit(puffSprite)
   const snow = new Snow()
   const reindeer = new Reindeer()
+  const snowman = new Snowman()
   let lastFaceCentre = null
   sendReindeer = () => {
     if (settings.enabled) reindeer.trigger(performance.now(), canvas.width, canvas.height, lastFaceCentre)
+  }
+  sendSnowman = () => {
+    if (!settings.enabled) return
+    snowman.trigger(performance.now(), canvas.width, canvas.height, lastFaceCentre,
+      reindeer.visit ? reindeer.visit.x : null)
   }
 
   const fade = { hat: 0, beard: 0, suit: 0, layer: 0, face: 0, shoulders: 0 }
@@ -229,7 +238,12 @@ async function main() {
       rate: settings.reindeerRate,
     }, lastFaceCentre)
     reindeer.draw(ctx, now, lastFaceCentre, fade.layer)
-    if (!on && fade.layer === 0) reindeer.clear()
+    snowman.update(now)
+    snowman.draw(ctx, now, lastFaceCentre, fade.layer)
+    if (!on && fade.layer === 0) {
+      reindeer.clear()
+      snowman.clear()
+    }
 
     snow.update(dt, canvas.width, canvas.height, {
       active: on && settings.snow,

@@ -2,19 +2,7 @@
 // you, blinks, wiggles its ears, and ducks back out. Drawn in units of its own
 // size; y = 0 is the screen edge it peeks from, negative y is into the picture.
 
-const IN_MS = 650
-const OUT_MS = 550
-
-const easeOutBack = (t) => {
-  const c1 = 1.70158
-  const c3 = c1 + 1
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2)
-}
-const easeInBack = (t) => {
-  const c1 = 1.70158
-  const c3 = c1 + 1
-  return c3 * t * t * t - c1 * t * t
-}
+import { IN_MS, OUT_MS, lookAt, visitProgress } from './visitor.js'
 
 const OUTLINE = '#4a2c1a'
 
@@ -77,25 +65,8 @@ export class Reindeer {
   draw(ctx, now, face, alpha) {
     const v = this.visit
     if (!v || alpha <= 0.01) return
-    const t = now - v.start
-    let p
-    if (t < IN_MS) p = easeOutBack(t / IN_MS)
-    else if (t < IN_MS + v.stay) p = 1
-    else p = 1 - easeInBack(Math.min(1, (t - IN_MS - v.stay) / OUT_MS))
-
-    const secs = t / 1000
-    // Which way is your face, in the reindeer's own frame?
-    let look = { x: 0, y: -1 }
-    if (face) {
-      const dx = face.x - v.x
-      const dy = face.y - v.y
-      const c = Math.cos(-v.rot)
-      const s = Math.sin(-v.rot)
-      const lx = dx * c - dy * s
-      const ly = dx * s + dy * c
-      const l = Math.hypot(lx, ly) || 1
-      look = { x: lx / l, y: ly / l }
-    }
+    const { p, secs } = visitProgress(v, now)
+    const look = lookAt(v, face)
 
     ctx.save()
     ctx.globalAlpha = alpha

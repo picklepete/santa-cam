@@ -10,6 +10,7 @@ const wind = $('wind')
 const debug = $('debug')
 const reindeerRate = $('reindeerRate')
 const sendReindeer = $('send-reindeer')
+const sendSnowman = $('send-snowman')
 
 let state = null
 
@@ -59,6 +60,7 @@ function render() {
   if (document.activeElement !== reindeerRate) reindeerRate.value = state.reindeerRate
   $('reindeerRate-value').textContent = reindeerLabel(Number(reindeerRate.value))
   sendReindeer.disabled = !state.enabled
+  sendSnowman.disabled = !state.enabled
   debug.checked = state.debug
 }
 
@@ -122,6 +124,10 @@ const callReindeer = () => {
   if (state?.enabled) post('/api/reindeer')
 }
 sendReindeer.addEventListener('click', callReindeer)
+const callSnowman = () => {
+  if (state?.enabled) post('/api/snowman')
+}
+sendSnowman.addEventListener('click', callSnowman)
 $('reload').addEventListener('click', () => post('/api/reload'))
 
 document.addEventListener('keydown', (e) => {
@@ -131,6 +137,7 @@ document.addEventListener('keydown', (e) => {
   if (key === '0') update({ enabled: !state.enabled })
   else if (key === 'd') update({ debug: !state.debug })
   else if (key === 'r') callReindeer()
+  else if (key === 'n') callSnowman()
   else if (KEYS[key]) update({ [KEYS[key]]: !state[KEYS[key]] })
 })
 

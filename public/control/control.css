@@ -284,6 +284,10 @@ body {
   transition: background 0.15s, transform 0.1s;
 }
 
+.send + .send {
+  margin-top: -4px;
+}
+
 .send:hover {
   background: rgba(242, 193, 78, 0.18);
 }

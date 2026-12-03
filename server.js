@@ -295,8 +295,8 @@ async function handleApi(req, res, url) {
     return
   }
 
-  if (route === 'POST /api/reindeer') {
-    broadcast('reindeer', {}, 'overlay')
+  if (route === 'POST /api/reindeer' || route === 'POST /api/snowman') {
+    broadcast(url.pathname.slice('/api/'.length), {}, 'overlay')
     json(res, 200, { ok: true })
     return
   }
