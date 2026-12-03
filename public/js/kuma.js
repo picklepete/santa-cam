@@ -1,13 +1,12 @@
-// Kuma: a white cube head with blue ear discs, worn like a costume: your own
-// face shows through a window framed by Kuma's blue face panel and bear ears.
-// Plus a white body with "Kuma" on the chest.
+// Kuma: a plush white cube head with blue ear discs, worn like a costume: your
+// own face shows through a window framed by Kuma's blue face panel, with his
+// bear ears on its top corners. Plus a white body with "Kuma" on the chest.
 import { add, dot, mul, sub } from './geometry.js'
 
 const NAVY = '#1d2b55'
 const BLUE = '#4f9be8'
 const BLUE_DARK = '#2f78cc'
 const BLUE_LIGHT = '#a9d3f7'
-const SIDE = '#c7d0dc'
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath()
@@ -15,9 +14,8 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 export class KumaHead {
-  draw(ctx, lm, f, alpha) {
-    if (alpha <= 0.01) return
-    const yaw = f.yaw
+  /** The face window in the face's own frame (face widths from the cheek midpoint). */
+  faceWindow(lm, f) {
     // Landmarks in the face's own frame, in face widths from the cheek midpoint.
     const local = (p) => {
       const d = sub(p, f.mid)
@@ -30,12 +28,49 @@ export class KumaHead {
 
     // The window your face shows through.
     const win = {
-      x: left - 0.12,
+      x: left - 0.14,
       y: top + 0.02,
-      w: right - left + 0.24,
+      w: right - left + 0.28,
       h: chin - top + 0.12,
     }
     win.r = Math.min(win.w, win.h) * 0.36
+    return win
+  }
+
+  /** Clips the face window out of whatever is drawn next, so Kuma's body never covers your face. */
+  clipOutFace(ctx, lm, f) {
+    const win = this.faceWindow(lm, f)
+    const m = ctx.getTransform()
+    ctx.translate(f.mid.x, f.mid.y)
+    ctx.rotate(f.roll)
+    ctx.scale(f.w, f.w)
+    ctx.beginPath()
+    ctx.rect(-40, -40, 80, 80)
+    ctx.roundRect(win.x, win.y, win.w, win.h, win.r)
+    ctx.clip('evenodd')
+    ctx.setTransform(m)
+  }
+
+  draw(ctx, lm, f, alpha) {
+    if (alpha <= 0.01) return
+    const yaw = f.yaw
+    const turn = Math.abs(yaw)
+    const side = Math.sign(yaw || 1)
+    const win = this.faceWindow(lm, f)
+
+    // The cube: snug around the face panel, tall enough to hide your hair.
+    // When you turn, its back swings the other way and one side shows.
+    const W = Math.max(1.85, win.w + 0.5)
+    const fw = W * (1 - 0.1 * turn)
+    const cubeTop = win.y - 0.72
+    const H = win.y + win.h + 0.14 - cubeTop
+    const R = fw * 0.25
+    // Swing with the turn, but always keep the face panel inside the cube.
+    const margin = 0.14
+    const cx = Math.min(win.x + fw / 2 - margin,
+      Math.max(win.x + win.w - fw / 2 + margin, win.x + win.w / 2 - yaw * 0.28))
+    const cy = cubeTop + H / 2
+    const discY = win.y + win.h * 0.45
 
     ctx.save()
     ctx.globalAlpha = alpha
@@ -52,50 +87,66 @@ export class KumaHead {
     ctx.roundRect(win.x, win.y, win.w, win.h, win.r)
     ctx.clip('evenodd')
 
-    // The cube sits around your face; when you turn, the back of it swings the
-    // other way and one side shows.
-    const W = 2.15
-    const H = chin - top + 1.05
-    const R = 0.34
-    const cx = win.x + win.w / 2 - yaw * 0.28
-    const cy = top - 0.68 + H / 2
-    const squash = 1 - 0.1 * Math.abs(yaw)
-    const fw = W * squash
-    const side = Math.sign(yaw || 1)
+    // Far ear disc, peeking out from behind the cube.
+    this.drawEarDisc(ctx, cx + side * (fw / 2), discY, 0.13 * (1 - 0.6 * turn), turn < 0.35 ? side : 0)
 
-    this.drawEarDisc(ctx, cx + side * (fw / 2), cy + 0.08, 0.1, false)
+    // Side of the cube.
+    const backShift = -yaw * 0.42
+    const sideGrad = ctx.createLinearGradient(cx + backShift - side * fw / 2, 0, cx - side * fw / 2, 0)
+    sideGrad.addColorStop(0, '#bcc6d3')
+    sideGrad.addColorStop(1, '#d6dde7')
+    ctx.fillStyle = sideGrad
     for (let i = 8; i >= 1; i--) {
-      const back = cx - (i / 8) * yaw * 0.42
-      ctx.fillStyle = i > 4 ? SIDE : '#d9e0e9'
-      roundRect(ctx, back - fw / 2, cy - H / 2, fw, H, R)
+      roundRect(ctx, cx + backShift * (i / 8) - fw / 2, cubeTop, fw, H, R)
       ctx.fill()
     }
-    this.drawEarDisc(ctx, cx - side * (fw / 2 + Math.abs(yaw) * 0.18), cy + 0.08,
-      0.1 + Math.abs(yaw) * 0.12, true)
+    if (turn > 0.05) {
+      roundRect(ctx, cx + backShift - fw / 2, cubeTop, fw, H, R)
+      ctx.strokeStyle = '#b0bccb'
+      ctx.lineWidth = 0.015
+      ctx.stroke()
+    }
+    // Near ear disc, on the side you can see.
+    this.drawEarDisc(ctx, cx - side * (fw / 2 + turn * 0.18), discY, 0.13 + turn * 0.1, -side)
 
-    const g = ctx.createRadialGradient(cx - 0.4, cy - 0.6, 0.1, cx, cy, 1.5)
+    // Front of the cube: soft white, a little shaded towards the bottom.
+    const g = ctx.createLinearGradient(0, cubeTop, 0, cubeTop + H)
     g.addColorStop(0, '#ffffff')
-    g.addColorStop(0.7, '#f3f6fa')
-    g.addColorStop(1, '#dfe5ee')
+    g.addColorStop(0.65, '#f3f6fa')
+    g.addColorStop(1, '#dce3ed')
     ctx.fillStyle = g
-    roundRect(ctx, cx - fw / 2, cy - H / 2, fw, H, R)
+    roundRect(ctx, cx - fw / 2, cubeTop, fw, H, R)
     ctx.fill()
-    ctx.strokeStyle = 'rgba(120,140,170,0.45)'
-    ctx.lineWidth = 0.025
+    ctx.strokeStyle = '#b9c4d2'
+    ctx.lineWidth = 0.015
+    ctx.stroke()
+    // Stitched seam and a highlight along the top.
+    ctx.save()
+    ctx.setLineDash([0.03, 0.037])
+    ctx.strokeStyle = '#d3dae4'
+    ctx.lineWidth = 0.011
+    roundRect(ctx, cx - fw / 2 + 0.08, cubeTop + 0.08, fw - 0.16, H - 0.16, Math.max(0, R - 0.07))
+    ctx.stroke()
+    ctx.restore()
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'
+    ctx.lineWidth = 0.06
+    ctx.beginPath()
+    ctx.moveTo(cx - fw * 0.24, cubeTop + 0.15)
+    ctx.quadraticCurveTo(cx, cubeTop + 0.05, cx + fw * 0.24, cubeTop + 0.15)
     ctx.stroke()
 
     // Bear ears on the top corners of the face panel.
-    for (const ex of [win.x + 0.16, win.x + win.w - 0.16]) {
+    for (const ex of [win.x + 0.19, win.x + win.w - 0.19]) {
       ctx.fillStyle = BLUE
       ctx.strokeStyle = BLUE_DARK
-      ctx.lineWidth = 0.03
+      ctx.lineWidth = 0.022
       ctx.beginPath()
-      ctx.arc(ex, win.y - 0.04, 0.18, 0, Math.PI * 2)
+      ctx.arc(ex, win.y - 0.045, 0.235, 0, Math.PI * 2)
       ctx.fill()
       ctx.stroke()
       ctx.fillStyle = BLUE_LIGHT
       ctx.beginPath()
-      ctx.arc(ex, win.y - 0.06, 0.09, 0, Math.PI * 2)
+      ctx.arc(ex, win.y - 0.09, 0.11, 0, Math.PI * 2)
       ctx.fill()
     }
     ctx.restore()
@@ -103,27 +154,24 @@ export class KumaHead {
     // Blue face panel framing your face.
     roundRect(ctx, win.x, win.y, win.w, win.h, win.r)
     ctx.strokeStyle = BLUE_DARK
-    ctx.lineWidth = 0.2
+    ctx.lineWidth = 0.15
     ctx.stroke()
     ctx.strokeStyle = BLUE
-    ctx.lineWidth = 0.14
-    ctx.stroke()
-    ctx.strokeStyle = 'rgba(29,43,85,0.35)'
-    ctx.lineWidth = 0.02
-    roundRect(ctx, win.x + 0.07, win.y + 0.07, win.w - 0.14, win.h - 0.14, Math.max(0, win.r - 0.07))
+    ctx.lineWidth = 0.105
     ctx.stroke()
     ctx.restore()
   }
 
-  drawEarDisc(ctx, x, y, rx, near) {
+  /** An ear disc on the side of the cube; `outward` (-1 or 1) shows its lighter centre, 0 hides it. */
+  drawEarDisc(ctx, x, y, rx, outward) {
     ctx.fillStyle = BLUE_DARK
     ctx.beginPath()
-    ctx.ellipse(x, y, rx, 0.3, 0, 0, Math.PI * 2)
+    ctx.ellipse(x, y, rx, 0.35, 0, 0, Math.PI * 2)
     ctx.fill()
-    if (!near) return
+    if (!outward) return
     ctx.fillStyle = BLUE
     ctx.beginPath()
-    ctx.ellipse(x, y, rx * 0.72, 0.23, 0, 0, Math.PI * 2)
+    ctx.ellipse(x + outward * rx * 0.28, y, rx * 0.57, 0.25, 0, 0, Math.PI * 2)
     ctx.fill()
   }
 }

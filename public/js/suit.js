@@ -1,5 +1,5 @@
 // Santa coat with a fur collar and centre trim, drawn across your shoulders.
-import { add, hash, len, lerp, mul, norm, perp, puff, quadPoint, sub } from './geometry.js'
+import { add, furRow, hash, len, lerp, mul, norm, perp, quadPoint, sub } from './geometry.js'
 
 /**
  * Shoulder geometry in canvas pixels, from tracked shoulders when visible,
@@ -78,8 +78,6 @@ export class Suit {
   draw(ctx, g, alpha, colours) {
     if (!g || alpha <= 0.01) return
     const { U, Dn, S } = g
-    const far = 3 * S
-
     ctx.save()
     ctx.globalAlpha = alpha
 
@@ -108,39 +106,54 @@ export class Suit {
       ctx.stroke()
     }
 
-    // Centre trim, from the collar down.
+    // Centre trim: a column of fur balls from the collar down.
     const trimTop = quadPoint(g.neckL, g.collarCtrl, g.neckR, 0.5)
-    const trimW = 0.15 * S
-    ctx.fillStyle = '#eef0f4'
-    ctx.beginPath()
-    const tl = add(trimTop, mul(U, -trimW / 2))
-    const tr = add(trimTop, mul(U, trimW / 2))
-    ctx.moveTo(tl.x, tl.y)
-    ctx.lineTo(tr.x, tr.y)
-    ctx.lineTo(tr.x + Dn.x * far, tr.y + Dn.y * far)
-    ctx.lineTo(tl.x + Dn.x * far, tl.y + Dn.y * far)
-    ctx.closePath()
-    ctx.fill()
     const canvasH = ctx.canvas.height
+    const trim = []
     for (let i = 0; i < 60; i++) {
-      const p = add(trimTop, mul(Dn, i * 0.05 * S))
+      const p = add(trimTop, mul(Dn, i * 0.085 * S))
       if (p.y > canvasH + 0.2 * S) break
-      const jitter = (hash(i + 300) - 0.5) * 0.04 * S
-      puff(ctx, this.sprite, p.x + U.x * jitter, p.y + U.y * jitter,
-        0.1 * S * (0.85 + hash(i + 200) * 0.3))
+      const jitter = (hash(i + 300) - 0.5) * 0.02 * S
+      trim.push([p.x + U.x * jitter, p.y + U.y * jitter, 0.085 * S * (0.92 + hash(i + 200) * 0.16)])
     }
+    furRow(ctx, trim)
 
-    // Fur collar.
-    ctx.strokeStyle = '#f2f4f7'
-    ctx.lineWidth = 0.11 * S
+    // Black belt with a gold buckle, across the body: at your waist, or just
+    // inside the bottom of the picture when your waist is out of shot.
+    const toBottom = Dn.y > 0.2 ? (canvasH - trimTop.y) / Dn.y - 0.12 * S : 1.2 * S
+    const beltC = add(trimTop, mul(Dn, Math.max(0.4 * S, Math.min(1.2 * S, toBottom))))
+    const beltH = 0.14 * S
+    ctx.save()
+    traceBody(ctx, g)
+    ctx.clip()
+    ctx.translate(beltC.x, beltC.y)
+    ctx.rotate(Math.atan2(U.y, U.x))
+    ctx.fillStyle = '#1e1a1b'
+    ctx.fillRect(-3 * S, -beltH / 2, 6 * S, beltH)
+    ctx.fillStyle = 'rgba(255,255,255,0.08)'
+    ctx.fillRect(-3 * S, -beltH / 2, 6 * S, beltH * 0.18)
+    ctx.strokeStyle = '#e7b84a'
+    ctx.lineWidth = 0.035 * S
     ctx.beginPath()
-    ctx.moveTo(g.neckL.x, g.neckL.y)
-    ctx.quadraticCurveTo(g.collarCtrl.x, g.collarCtrl.y, g.neckR.x, g.neckR.y)
+    ctx.roundRect(-0.13 * S, -0.11 * S, 0.26 * S, 0.22 * S, 0.03 * S)
     ctx.stroke()
-    for (let i = 0; i <= 22; i++) {
-      const p = quadPoint(g.neckL, g.collarCtrl, g.neckR, i / 22)
-      puff(ctx, this.sprite, p.x, p.y, 0.11 * S * (0.85 + hash(i + 100) * 0.35))
+    ctx.fillStyle = '#e7b84a'
+    ctx.fillRect(-0.012 * S, -0.06 * S, 0.024 * S, 0.12 * S)
+    ctx.restore()
+
+    // Wide fur collar: big balls along the neckline with a smaller row on top.
+    const collarA = lerp(g.neckL, g.topL, 0.3)
+    const collarB = lerp(g.neckR, g.topR, 0.3)
+    const collarRow = (count, r, lift, seed) => {
+      const balls = []
+      for (let i = 0; i < count; i++) {
+        const p = add(quadPoint(collarA, g.collarCtrl, collarB, i / (count - 1)), mul(Dn, lift * S))
+        balls.push([p.x, p.y, r * S * (0.9 + hash(seed + i) * 0.2)])
+      }
+      return balls
     }
+    furRow(ctx, collarRow(13, 0.085, 0.03, 100))
+    furRow(ctx, collarRow(10, 0.065, -0.03, 140))
 
     ctx.restore()
   }

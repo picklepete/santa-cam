@@ -150,3 +150,26 @@ export function faceFrame(lm) {
   const yaw = clamp(dot(sub(lm[1], mid), right) / (w / 2), -1, 1)
   return { right, down, w, mid, yaw, roll: Math.atan2(right.y, right.x) }
 }
+
+/**
+ * Storybook fur: round balls, each with a soft grey shadow underneath and a
+ * white top. All shadows go first so they never sit over a neighbour's top.
+ * `balls` is a list of [x, y, r].
+ */
+export function furRow(ctx, balls, shadow = 0.18) {
+  ctx.fillStyle = '#d3dae4'
+  for (const [x, y, r] of balls) {
+    ctx.beginPath()
+    ctx.arc(x, y + r * shadow, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  for (const [x, y, r] of balls) {
+    const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r)
+    g.addColorStop(0, '#ffffff')
+    g.addColorStop(1, '#e5eaf0')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}

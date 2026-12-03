@@ -240,7 +240,10 @@ async function main() {
 
     const colours = outfit.update(findOutfit(settings.outfit), dt)
     suit.draw(ctx, g, fade.suit * fade.shoulders, colours)
+    ctx.save()
+    if (lastLm && fade.kuma > 0.01) kuma.clipOutFace(ctx, lastLm, lastF)
     drawKumaBody(ctx, g, fade.kumaBody * fade.shoulders, traceBody)
+    ctx.restore()
     if (lastLm && fade.face > 0.01) {
       beard.draw(ctx, lastLm, lastF, fade.beard * fade.face)
       hat.draw(ctx, lastLm, lastF, fade.hat * fade.face, dt, colours)

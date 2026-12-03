@@ -1,7 +1,7 @@
 // Santa hat drawn in face units (1 = face width), anchored to the top of the
 // forehead. The crown is a tapered cone that bends over to the right; its tail
 // is a damped spring that hangs towards gravity and swings when you move.
-import { add, clamp, dot, hash, mul, norm, puff, quadPoint, splinePath, sub } from './geometry.js'
+import { add, clamp, dot, furRow, hash, mul, norm, quadPoint, splinePath, sub } from './geometry.js'
 
 const BRIM = {
   topL: { x: -0.7, y: -0.08 },
@@ -109,13 +109,14 @@ export class Hat {
     splinePath(ctx, left.slice(1, 11).map((p) => add(p, { x: 0.1, y: 0 })), false)
     ctx.stroke()
 
-    // Pompom.
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2 + hash(i) * 0.5
-      const d = 0.07 + hash(i + 10) * 0.03
-      puff(ctx, this.sprite, tip.x + Math.cos(a) * d, tip.y + Math.sin(a) * d, 0.1)
-    }
-    puff(ctx, this.sprite, tip.x, tip.y, 0.14)
+    // A big round pompom: a few fur balls round a main one.
+    furRow(ctx, [
+      [tip.x - 0.1, tip.y - 0.08, 0.1],
+      [tip.x + 0.1, tip.y - 0.08, 0.1],
+      [tip.x + 0.08, tip.y + 0.1, 0.095],
+      [tip.x - 0.09, tip.y + 0.09, 0.09],
+      [tip.x, tip.y, 0.17],
+    ])
   }
 
   drawBrim(ctx) {
@@ -137,19 +138,16 @@ export class Hat {
     ctx.fill()
     ctx.restore()
 
-    const mid = (a, c) => ({ x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 })
-    const rows = [
-      [b.botL, b.botC, b.botR, 0.1, 22, 80],
-      [mid(b.topL, b.botL), mid(b.topC, b.botC), mid(b.topR, b.botR), 0.12, 14, 40],
-      [b.topL, b.topC, b.topR, 0.1, 22, 0],
-    ]
-    for (const [p0, c, p1, r, count, seed] of rows) {
+    // Thick storybook fur: a row of big balls along the band, smaller ones on top.
+    const row = (p0, c, p1, count, r, seed) => {
+      const balls = []
       for (let i = 0; i < count; i++) {
         const p = quadPoint(p0, c, p1, i / (count - 1))
-        const jx = (hash(seed + i + 3) - 0.5) * 0.03
-        const jy = (hash(seed + i) - 0.5) * 0.04
-        puff(ctx, this.sprite, p.x + jx, p.y + jy, r * (0.85 + hash(seed + i + 7) * 0.4))
+        balls.push([p.x, p.y + (hash(seed + i) - 0.5) * 0.02, r * (0.92 + hash(seed + i + 7) * 0.16)])
       }
+      return balls
     }
+    furRow(ctx, row({ x: -0.66, y: 0.03 }, { x: 0, y: -0.06 }, { x: 0.66, y: 0.03 }, 9, 0.13, 0))
+    furRow(ctx, row({ x: -0.56, y: -0.1 }, { x: 0, y: -0.2 }, { x: 0.56, y: -0.1 }, 6, 0.095, 40))
   }
 }

@@ -1,5 +1,6 @@
-// Santa beard, moustache, bushy brows and rosy cheeks, built from face points
-// so the beard follows your jaw and opens with your mouth.
+// Storybook Santa beard: one full beard with a curly edge and curls inside, an
+// upturned moustache, bushy brows and rosy cheeks. Built from face points so it
+// follows your jaw and opens with your mouth.
 import { add, hash, lerp, mul, norm, puff, resample, splinePath, sub } from './geometry.js'
 
 // Face edge from the left temple, round the chin, to the right temple.
@@ -53,7 +54,13 @@ export class Beard {
     const inner = [add(lm[389], up), lm[389], lm[356], lm[454], cheekR, mouthR, lm[164],
       mouthL, cheekL, lm[234], lm[127], lm[162], add(lm[162], up)]
 
-    const shape = [templeL, ...outer, templeR, ...inner]
+    // A curly outer edge: every other point pushed out a little.
+    const beardCentre = lerp(lm[1], lm[152], 0.5)
+    const curly = resample([templeL, ...outer, templeR], 44).map((p, i) => {
+      const out = norm(sub(p, beardCentre))
+      return add(p, mul(out, (i % 2 ? 0.035 : -0.005) * w))
+    })
+    const shape = [...curly, ...inner]
 
     // Mouth hole so your real lips show through.
     const lips = LIPS.map((i) => lm[i])
@@ -75,31 +82,27 @@ export class Beard {
     ctx.fill('evenodd')
     ctx.restore()
 
-    // Hair strands for texture.
-    ctx.strokeStyle = 'rgba(150,160,178,0.35)'
+    // Curls all over the beard.
+    ctx.strokeStyle = 'rgba(140,152,175,0.42)'
     ctx.lineWidth = 0.012 * w
     ctx.lineCap = 'round'
     const outerSamples = resample(outer, 40)
-    for (let k = 1; k < 10; k++) {
-      const t = k / 10
-      const start = add(lerp(lm[61], lm[291], t), mul(down, 0.13 * w))
-      const endP = outerSamples[Math.round((0.28 + 0.44 * t) * 39)]
-      const end = lerp(endP, start, 0.12)
-      const ctrl = add(lerp(start, end, 0.5), mul(right, (t - 0.5) * 0.12 * w))
-      ctx.beginPath()
-      ctx.moveTo(start.x, start.y)
-      ctx.quadraticCurveTo(ctrl.x, ctrl.y, end.x, end.y)
-      ctx.stroke()
+    for (let k = 0; k <= 10; k++) {
+      const u = k / 10
+      const start = add(lerp(lm[61], lm[291], 0.15 + u * 0.7), mul(down, 0.13 * w))
+      const edge = outerSamples[Math.round((0.1 + 0.8 * u) * 39)]
+      for (const v of [0.3, 0.58, 0.84]) {
+        const seed = k * 7 + v * 100
+        const p = lerp(start, edge, v + (hash(seed) - 0.5) * 0.08)
+        const r = w * (0.03 + hash(seed + 1) * 0.012)
+        const a = f.roll + Math.PI * (0.95 + (hash(seed + 2) - 0.5) * 0.5)
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, r, a, a + Math.PI * 1.25)
+        ctx.stroke()
+      }
     }
 
-    // Fluffy edges: big soft puffs round the outside, smaller ones where the
-    // beard meets the cheeks.
-    const fluff = resample([templeL, ...outer, templeR], 34)
-    fluff.forEach((p, i) => {
-      const jx = (hash(i + 50) - 0.5) * 0.06 * w
-      const jy = (hash(i + 90) - 0.5) * 0.06 * w
-      puff(ctx, this.sprite, p.x + jx, p.y + jy, w * 0.11 * (0.7 + hash(i) * 0.6))
-    })
+    // Soft blend where the beard meets the cheeks.
     const cheekEdge = resample([lm[454], cheekR, mouthR], 6).concat(
       resample([mouthL, cheekL, lm[234]], 6))
     cheekEdge.forEach((p, i) => {
@@ -127,17 +130,20 @@ export class Beard {
     const base = add(lm[164], mul(down, 0.01 * w))
     for (const side of [-1, 1]) {
       const corner = side > 0 ? lm[291] : lm[61]
-      const tip = add(add(corner, mul(right, side * 0.22 * w)), mul(down, -0.07 * w))
-      const topStart = add(base, mul(down, -0.035 * w))
-      const topCtrl = add(lerp(base, corner, 0.55), mul(down, -0.09 * w))
-      const botCtrl = add(add(corner, mul(down, 0.07 * w)), mul(right, side * 0.03 * w))
-      const botEnd = add(base, mul(down, 0.09 * w))
+      // The ends sweep out and curl upwards.
+      const tip = add(add(corner, mul(right, side * 0.27 * w)), mul(down, -0.13 * w))
+      const topStart = add(base, mul(down, -0.07 * w))
+      const topCtrl = add(lerp(base, corner, 0.5), mul(down, -0.16 * w))
+      const botCtrl = add(add(corner, mul(down, 0.1 * w)), mul(right, side * 0.07 * w))
+      const botEnd = add(base, mul(down, 0.1 * w))
 
       ctx.save()
       ctx.shadowColor = 'rgba(0,0,0,0.25)'
       ctx.shadowBlur = 0.03 * w
       ctx.shadowOffsetY = 0.01 * w
-      ctx.fillStyle = '#f5f6f8'
+      ctx.fillStyle = '#f7f8fa'
+      ctx.strokeStyle = '#d4dbe4'
+      ctx.lineWidth = 0.008 * w
       ctx.beginPath()
       ctx.moveTo(topStart.x, topStart.y)
       ctx.quadraticCurveTo(topCtrl.x, topCtrl.y, tip.x, tip.y)
@@ -145,26 +151,56 @@ export class Beard {
       ctx.closePath()
       ctx.fill()
       ctx.restore()
-
-      // Fluff along the top of each side.
-      for (let i = 0; i <= 7; i++) {
-        const t = i / 7
-        const a = lerp(lerp(topStart, topCtrl, t), lerp(topCtrl, tip, t), t)
-        const b = lerp(lerp(botEnd, botCtrl, 1 - t), lerp(botCtrl, tip, 1 - t), 1 - t)
-        const p = lerp(a, b, 0.4)
-        puff(ctx, this.sprite, p.x, p.y, w * (0.075 - t * 0.035) * (0.9 + hash(i + side * 9) * 0.3))
+      ctx.stroke()
+      // Curl at the tip.
+      const curl = add(tip, mul(down, 0.025 * w))
+      ctx.fillStyle = '#f7f8fa'
+      ctx.beginPath()
+      ctx.arc(curl.x, curl.y, 0.036 * w, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(140,152,175,0.45)'
+      ctx.lineWidth = 0.01 * w
+      ctx.beginPath()
+      ctx.arc(curl.x, curl.y, 0.018 * w, f.roll + Math.PI * (side > 0 ? 0.6 : -0.6), f.roll + Math.PI * (side > 0 ? 1.9 : 0.7))
+      ctx.stroke()
+      // Two hair lines along each side.
+      for (const t of [0.4, 0.65]) {
+        const a = lerp(topStart, tip, t)
+        const b = lerp(botEnd, tip, t)
+        const m = lerp(a, b, 0.45)
+        ctx.beginPath()
+        ctx.moveTo(m.x - side * 0.03 * w, m.y)
+        ctx.quadraticCurveTo(m.x, m.y - 0.02 * w, m.x + side * 0.04 * w, m.y - 0.015 * w)
+        ctx.stroke()
       }
     }
-    puff(ctx, this.sprite, base.x, base.y + 0.02 * w, 0.075 * w)
   }
 
   drawBrows(ctx, lm, w) {
-    BROWS.forEach((brow, b) => {
-      brow.forEach(([upper, lower], i) => {
-        const p = lerp(lm[upper], lm[lower], 0.4)
-        const r = w * (0.055 + (brow.length - 1 - i) * 0.006) * (0.9 + hash(b * 10 + i) * 0.25)
-        puff(ctx, this.sprite, p.x, p.y - r * 0.2, r)
-      })
+    // Bushy white brows: a thick stroke through each eyebrow, with a shadow
+    // under it and a few hairs flicking up at the outer end.
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    BROWS.forEach((brow) => {
+      const pts = brow.map(([upper, lower]) => lerp(lm[upper], lm[lower], 0.35)).reverse()
+      for (const [colour, width, dy] of [['rgba(120,130,150,0.35)', 0.075, 0.012], ['#fbfcfd', 0.065, 0]]) {
+        ctx.strokeStyle = colour
+        ctx.lineWidth = width * w
+        ctx.beginPath()
+        splinePath(ctx, pts.map((p) => ({ x: p.x, y: p.y + dy * w })), false)
+        ctx.stroke()
+      }
+      const outerEnd = pts[pts.length - 1]
+      const prev = pts[pts.length - 2]
+      const dir = norm(sub(outerEnd, prev))
+      ctx.strokeStyle = '#fbfcfd'
+      ctx.lineWidth = 0.02 * w
+      for (const [along, lift] of [[0.05, -0.05], [0.08, -0.02], [0.03, -0.07]]) {
+        ctx.beginPath()
+        ctx.moveTo(outerEnd.x, outerEnd.y)
+        ctx.lineTo(outerEnd.x + dir.x * along * w, outerEnd.y + dir.y * along * w + lift * w)
+        ctx.stroke()
+      }
     })
   }
 }
