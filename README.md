@@ -1,0 +1,77 @@
+# Santa cam
+
+Turns you into Santa on video calls: a hat with a floppy tail, a beard that
+moves when you talk, a Santa suit, snow that piles up on your shoulders, and a
+reindeer that pops in now and then to see how you're doing.
+Everything runs on your Mac. Nothing is sent anywhere.
+
+## How it works
+
+```
+Link 2C ──► OBS camera layer (full quality) ────────────┐
+   │                                                     ├──► OBS Virtual Camera ──► Meet / Zoom / Teams
+   └──► Santa overlay (browser layer in OBS): tracks ────┘
+        face + shoulders, draws Santa on a transparent page
+```
+
+- `server.js` serves the pages and keeps the effect settings (`state.json`).
+- `public/index.html` is the overlay. It uses MediaPipe face and body
+  tracking on the GPU (about 12 ms + 10 ms per frame at 30 fps).
+- `public/control/` is the control panel. Changes reach the overlay instantly.
+
+## Everyday use
+
+1. Run `./start.sh`. It starts the server and opens OBS.
+   **Always open OBS this way.** OBS's browser layer can only use the camera
+   when OBS is launched with the flags in the script.
+2. In OBS, click **Start Virtual Camera**.
+3. In Meet, Zoom or Teams, choose **OBS Virtual Camera** as your camera.
+4. Use the **Santa cam** dock in OBS (or http://127.0.0.1:8765/control) to
+   switch effects on and off.
+
+### Control panel
+
+| Control | Keyboard |
+|---|---|
+| Effects on/off (everything) | `0` |
+| Hat | `H` |
+| Beard, moustache, brows | `B` |
+| Suit | `U` |
+| Snow | `S` |
+| Send a reindeer now | `R` |
+| Tracking points (debug) | `D` |
+
+Snowfall goes from a flurry to a blizzard. Double-click the wind slider to
+reset it to calm. **Reindeer visits** sets how often a reindeer drops by on its
+own (Never, Rarely ≈ every 2 min, Sometimes ≈ 1 min, Often ≈ 15–30 s); it
+appears on the side of the picture away from your face. Settings are
+remembered between runs.
+
+### From your phone
+
+Run `./start.sh --lan` instead and open the "From your phone" address it
+prints. Anyone on the same network can then reach the panel, so use this on
+networks you trust.
+
+## Troubleshooting
+
+- **Overlay shows nothing / "Overlay error" in the panel:** OBS was opened
+  without the camera flags. Quit OBS and run `./start.sh`.
+- **"Live · no face in view":** the tracker can't see your face. Check the
+  light and that the Link 2C isn't privacy-closed.
+- **Virtual camera missing in the meeting app:** the first time, macOS asks
+  you to allow the OBS camera extension in System Settings → General →
+  Login Items & Extensions → Camera Extensions. Restart the meeting app after.
+- **Overlay looks offset from your face:** keep the camera and overlay layers
+  both filling the 1920×1080 canvas (Edit Transform → Reset in OBS).
+- Server log: `/tmp/santa-cam-server.log`. Stop the server with
+  `pkill -f 'node server.js'`.
+
+## Setup notes (already done on this Mac)
+
+- OBS was installed with `brew install --cask obs`.
+- The OBS scene "Scene" has two layers: **Link 2C camera** (video capture) and
+  **Santa overlay** (browser source, `http://127.0.0.1:8765/`, 1920×1080).
+- The control panel is added as a custom browser dock.
+- MediaPipe (`@mediapipe/tasks-vision`) comes from npm; the face and pose
+  models are in `public/models/` (from Google's MediaPipe model storage).
