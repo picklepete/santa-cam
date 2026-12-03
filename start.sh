@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Start the Santa cam server and open OBS with camera access for its browser sources.
-# OBS's built-in browser refuses the camera unless OBS is launched with these flags,
-# and --startvirtualcam switches the virtual camera on straight away.
+# OBS's built-in browser refuses the camera unless OBS is launched with these flags.
+# (--startvirtualcam doesn't work here: OBS logs the start but never runs it.)
 #
 #   ./start.sh         control panel on this Mac only
 #   ./start.sh --lan   also reachable from your phone on the same Wi-Fi
@@ -30,5 +30,5 @@ if pgrep -x OBS > /dev/null; then
   exit 0
 fi
 
-open -a OBS --args --enable-media-stream --use-fake-ui-for-media-stream --startvirtualcam
-echo "OBS started with the virtual camera on."
+open -a OBS --args --enable-media-stream --use-fake-ui-for-media-stream
+echo "OBS started. Click Start Virtual Camera in OBS."
