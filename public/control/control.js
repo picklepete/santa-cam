@@ -13,6 +13,7 @@ const debug = $('debug')
 const reindeerRate = $('reindeerRate')
 const sendReindeer = $('send-reindeer')
 const sendSnowman = $('send-snowman')
+const characters = [...document.querySelectorAll('.character')]
 const swatches = OUTFITS.map((o) => {
   const button = document.createElement('button')
   button.type = 'button'
@@ -76,6 +77,16 @@ function render() {
   sendReindeer.disabled = !state.enabled
   sendSnowman.disabled = !state.enabled
   debug.checked = state.debug
+  const kuma = state.character === 'kuma'
+  for (const button of characters) {
+    const chosen = button.dataset.character === state.character
+    button.setAttribute('aria-checked', String(chosen))
+    button.tabIndex = chosen ? 0 : -1
+  }
+  // Hat, beard and outfit colour only apply to Santa.
+  for (const tile of tiles) tile.dataset.inactive = String(kuma && tile.dataset.key !== 'suit' && tile.dataset.key !== 'snow')
+  $('outfit-section').dataset.inactive = String(kuma)
+  $('suit-name').textContent = kuma ? 'Body' : 'Suit'
   const outfit = findOutfit(state.outfit)
   panel.style.setProperty('--outfit', palette(outfit).coatMid)
   $('outfit-value').textContent = outfit.label
@@ -142,6 +153,17 @@ debug.addEventListener('change', () => update({ debug: debug.checked }))
 reindeerRate.addEventListener('input', () =>
   update({ reindeerRate: Number(reindeerRate.value) }, { immediate: false })
 )
+const toggleCharacter = () => update({ character: state.character === 'kuma' ? 'santa' : 'kuma' })
+for (const button of characters) {
+  button.addEventListener('click', () => update({ character: button.dataset.character }))
+  button.addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
+    e.preventDefault()
+    toggleCharacter()
+    characters.find((b) => b.dataset.character === state.character)?.focus()
+  })
+}
+
 function nextOutfit(step) {
   const i = OUTFITS.findIndex((o) => o.id === findOutfit(state.outfit).id)
   update({ outfit: OUTFITS[(i + step + OUTFITS.length) % OUTFITS.length].id })
@@ -174,6 +196,7 @@ document.addEventListener('keydown', (e) => {
   else if (key === 'r') callReindeer()
   else if (key === 'n') callSnowman()
   else if (key === 'c') nextOutfit(e.shiftKey ? -1 : 1)
+  else if (key === 'k') toggleCharacter()
   else if (KEYS[key]) update({ [KEYS[key]]: !state[KEYS[key]] })
 })
 

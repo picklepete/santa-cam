@@ -1,5 +1,4 @@
 // Santa coat with a fur collar and centre trim, drawn across your shoulders.
-// Also returns the shoulder-top curves that snow settles on.
 import { add, hash, len, lerp, mul, norm, perp, puff, quadPoint, sub } from './geometry.js'
 
 /**
@@ -50,18 +49,25 @@ export function shoulderGeometry(shouldersPx, lm, f) {
   g.ctrlNeckL = add(lerp(g.topL, g.neckL, 0.5), mul(Dn, -0.03 * S))
   g.ctrlNeckR = add(lerp(g.topR, g.neckR, 0.5), mul(Dn, -0.03 * S))
 
-  // Shoulder-top curves from the outside in, for settling snow.
-  const curve = (outer, c1, top, c2, neck) => {
-    const pts = []
-    for (let i = 0; i <= 6; i++) pts.push(quadPoint(outer, c1, top, i / 6))
-    for (let i = 1; i <= 6; i++) pts.push(quadPoint(top, c2, neck, i / 6))
-    return pts
-  }
-  g.curves = [
-    curve(g.outerL, g.ctrlOuterL, g.topL, g.ctrlNeckL, g.neckL),
-    curve(g.outerR, g.ctrlOuterR, g.topR, g.ctrlNeckR, g.neckR),
-  ]
   return g
+}
+
+/** Traces the body outline across the shoulders, down off the bottom of the picture. */
+export function traceBody(ctx, g) {
+  const { U, Dn, S } = g
+  const far = 3 * S
+  const bottomL = add(add(g.outerL, mul(Dn, far)), mul(U, -0.2 * S))
+  const bottomR = add(add(g.outerR, mul(Dn, far)), mul(U, 0.2 * S))
+  ctx.beginPath()
+  ctx.moveTo(bottomL.x, bottomL.y)
+  ctx.lineTo(g.outerL.x, g.outerL.y)
+  ctx.quadraticCurveTo(g.ctrlOuterL.x, g.ctrlOuterL.y, g.topL.x, g.topL.y)
+  ctx.quadraticCurveTo(g.ctrlNeckL.x, g.ctrlNeckL.y, g.neckL.x, g.neckL.y)
+  ctx.quadraticCurveTo(g.collarCtrl.x, g.collarCtrl.y, g.neckR.x, g.neckR.y)
+  ctx.quadraticCurveTo(g.ctrlNeckR.x, g.ctrlNeckR.y, g.topR.x, g.topR.y)
+  ctx.quadraticCurveTo(g.ctrlOuterR.x, g.ctrlOuterR.y, g.outerR.x, g.outerR.y)
+  ctx.lineTo(bottomR.x, bottomR.y)
+  ctx.closePath()
 }
 
 export class Suit {
@@ -73,8 +79,6 @@ export class Suit {
     if (!g || alpha <= 0.01) return
     const { U, Dn, S } = g
     const far = 3 * S
-    const bottomL = add(add(g.outerL, mul(Dn, far)), mul(U, -0.2 * S))
-    const bottomR = add(add(g.outerR, mul(Dn, far)), mul(U, 0.2 * S))
 
     ctx.save()
     ctx.globalAlpha = alpha
@@ -87,16 +91,7 @@ export class Suit {
     grad.addColorStop(0.75, colours.coatLight)
     grad.addColorStop(1, colours.coatDeep)
     ctx.fillStyle = grad
-    ctx.beginPath()
-    ctx.moveTo(bottomL.x, bottomL.y)
-    ctx.lineTo(g.outerL.x, g.outerL.y)
-    ctx.quadraticCurveTo(g.ctrlOuterL.x, g.ctrlOuterL.y, g.topL.x, g.topL.y)
-    ctx.quadraticCurveTo(g.ctrlNeckL.x, g.ctrlNeckL.y, g.neckL.x, g.neckL.y)
-    ctx.quadraticCurveTo(g.collarCtrl.x, g.collarCtrl.y, g.neckR.x, g.neckR.y)
-    ctx.quadraticCurveTo(g.ctrlNeckR.x, g.ctrlNeckR.y, g.topR.x, g.topR.y)
-    ctx.quadraticCurveTo(g.ctrlOuterR.x, g.ctrlOuterR.y, g.outerR.x, g.outerR.y)
-    ctx.lineTo(bottomR.x, bottomR.y)
-    ctx.closePath()
+    traceBody(ctx, g)
     ctx.fill()
 
     // Folds under the arms.

@@ -50,6 +50,7 @@ const DEFAULT_STATE = {
   wind: 0.15,
   reindeerRate: 0.45,
   outfit: 'red',
+  character: 'santa',
   debug: false,
 }
 
@@ -68,6 +69,7 @@ const SCHEMA = {
   wind: [-1, 1],
   reindeerRate: [0, 1],
   outfit: { oneOf: OUTFITS },
+  character: { oneOf: ['santa', 'kuma'] },
 }
 
 function sanitize(patch) {

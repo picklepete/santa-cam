@@ -10,7 +10,8 @@ import { OutfitBlend, findOutfit } from './outfits.js'
 import { Reindeer } from './reindeer.js'
 import { Snow } from './snow.js'
 import { Snowman } from './snowman.js'
-import { Suit, shoulderGeometry } from './suit.js'
+import { Suit, shoulderGeometry, traceBody } from './suit.js'
+import { KumaHead, drawKumaBody } from './kuma.js'
 import { createTracking } from './tracking.js'
 
 const params = new URLSearchParams(location.search)
@@ -35,6 +36,7 @@ let settings = {
   wind: 0.15,
   reindeerRate: 0.45,
   outfit: 'red',
+  character: 'santa',
   debug: false,
 }
 
@@ -131,11 +133,14 @@ function drawDebug(lm, g) {
   if (g) {
     ctx.strokeStyle = 'rgba(80,200,255,0.9)'
     ctx.lineWidth = 3
-    for (const curve of g.curves) {
-      ctx.beginPath()
-      curve.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
-      ctx.stroke()
-    }
+    ctx.beginPath()
+    ctx.moveTo(g.outerL.x, g.outerL.y)
+    ctx.quadraticCurveTo(g.ctrlOuterL.x, g.ctrlOuterL.y, g.topL.x, g.topL.y)
+    ctx.quadraticCurveTo(g.ctrlNeckL.x, g.ctrlNeckL.y, g.neckL.x, g.neckL.y)
+    ctx.moveTo(g.outerR.x, g.outerR.y)
+    ctx.quadraticCurveTo(g.ctrlOuterR.x, g.ctrlOuterR.y, g.topR.x, g.topR.y)
+    ctx.quadraticCurveTo(g.ctrlNeckR.x, g.ctrlNeckR.y, g.neckR.x, g.neckR.y)
+    ctx.stroke()
   }
   ctx.restore()
 }
@@ -157,6 +162,7 @@ async function main() {
   const hat = new Hat(puffSprite)
   const beard = new Beard(puffSprite)
   const suit = new Suit(puffSprite)
+  const kuma = new KumaHead()
   const outfit = new OutfitBlend(findOutfit(settings.outfit))
   const snow = new Snow()
   const reindeer = new Reindeer()
@@ -171,7 +177,7 @@ async function main() {
       reindeer.visit ? reindeer.visit.x : null)
   }
 
-  const fade = { hat: 0, beard: 0, suit: 0, layer: 0, face: 0, shoulders: 0 }
+  const fade = { hat: 0, beard: 0, suit: 0, kuma: 0, kumaBody: 0, layer: 0, face: 0, shoulders: 0 }
   let lastLm = null
   let lastF = null
   let last = performance.now()
@@ -217,9 +223,12 @@ async function main() {
 
     const on = settings.enabled
     fade.layer = approach(fade.layer, on ? 1 : 0, 4, dt)
-    fade.hat = approach(fade.hat, on && settings.hat ? 1 : 0, 4, dt)
-    fade.beard = approach(fade.beard, on && settings.beard ? 1 : 0, 4, dt)
-    fade.suit = approach(fade.suit, on && settings.suit ? 1 : 0, 4, dt)
+    const santa = settings.character !== 'kuma'
+    fade.hat = approach(fade.hat, on && santa && settings.hat ? 1 : 0, 4, dt)
+    fade.beard = approach(fade.beard, on && santa && settings.beard ? 1 : 0, 4, dt)
+    fade.suit = approach(fade.suit, on && santa && settings.suit ? 1 : 0, 4, dt)
+    fade.kuma = approach(fade.kuma, on && !santa ? 1 : 0, 4, dt)
+    fade.kumaBody = approach(fade.kumaBody, on && !santa && settings.suit ? 1 : 0, 4, dt)
     fade.face = approach(fade.face, lm ? 1 : 0, lm ? 6 : 3, dt)
     fade.shoulders = approach(fade.shoulders, g ? 1 : 0, 3, dt)
 
@@ -231,10 +240,11 @@ async function main() {
 
     const colours = outfit.update(findOutfit(settings.outfit), dt)
     suit.draw(ctx, g, fade.suit * fade.shoulders, colours)
-    snow.drawPiles(ctx, g, puffSprite, fade.layer)
+    drawKumaBody(ctx, g, fade.kumaBody * fade.shoulders, traceBody)
     if (lastLm && fade.face > 0.01) {
       beard.draw(ctx, lastLm, lastF, fade.beard * fade.face)
       hat.draw(ctx, lastLm, lastF, fade.hat * fade.face, dt, colours)
+      kuma.draw(ctx, lastLm, lastF, fade.kuma * fade.face)
     }
 
     reindeer.update(now, canvas.width, canvas.height, {
@@ -253,7 +263,7 @@ async function main() {
       active: on && settings.snow,
       amount: settings.snowAmount,
       wind: settings.wind,
-    }, g)
+    })
     snow.draw(ctx, fade.layer)
     if (!on && fade.layer === 0) snow.clear()
 

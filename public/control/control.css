@@ -255,6 +255,54 @@ body {
   outline-offset: 4px;
 }
 
+.characters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.character {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.character:hover {
+  background: var(--surface-hover);
+}
+
+.character[aria-checked='true'] {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.character:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.character__icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+.tile[data-inactive='true'],
+[data-inactive='true'].sliders {
+  opacity: 0.35;
+  filter: grayscale(0.8);
+}
+
 .slider input {
   width: 100%;
   accent-color: var(--red);

@@ -1,9 +1,11 @@
 # Santa cam
 
 Turns you into Santa on video calls: a hat with a floppy tail, a beard that
-moves when you talk, a Santa suit, snow that piles up on your shoulders, and a
+moves when you talk, a Santa suit, falling snow, and a
 reindeer that pops in now and then to see how you're doing. A snowman rises
-out of a snowdrift and waves at you whenever you send one.
+out of a snowdrift and waves at you whenever you send one. Or skip Santa and
+become Kuma, Baserow's bear: a cube-headed costume with your face in the bear's
+face panel.
 Everything runs on your Mac. Nothing is sent anywhere.
 
 ## How it works
@@ -35,6 +37,7 @@ Link 2C ──► OBS camera layer (full quality) ──────────
 | Control | Keyboard |
 |---|---|
 | Effects on/off (everything) | `0` |
+| Character: Santa or Kuma | `K` |
 | Hat | `H` |
 | Beard, moustache, brows | `B` |
 | Suit | `U` |
@@ -44,6 +47,10 @@ Link 2C ──► OBS camera layer (full quality) ──────────
 | Send a snowman now | `N` |
 | Tracking points (debug) | `D` |
 
+**Character** switches between Santa and Kuma. In Kuma mode you wear Kuma's
+cube head like a costume: your face shows through his blue bear face panel,
+and the cube turns with your head. The Suit switch turns his body on and off;
+hat, beard and outfit don't apply.
 **Outfit** sets the colour of the hat and suit; red is the default. Snowfall goes from a flurry to a blizzard. Double-click the wind slider to
 reset it to calm. **Reindeer visits** sets how often a reindeer drops by on its
 own (Never, Rarely ≈ every 2 min, Sometimes ≈ 1 min, Often ≈ 15–30 s); it

@@ -22,6 +22,38 @@
         <span class="master__hint">Press 0 to switch everything off</span>
       </button>
 
+      <section class="sliders" aria-labelledby="character-name">
+        <span class="slider__head">
+          <span class="slider__name" id="character-name">Character <kbd class="slider__key">K</kbd></span>
+        </span>
+        <div class="characters" role="radiogroup" aria-labelledby="character-name">
+          <button class="character" type="button" role="radio" data-character="santa">
+            <svg class="character__icon" viewBox="0 0 48 48" aria-hidden="true">
+              <path class="outfit-fill" d="M9 30C10 16 18 5 28 5c6 0 9 5 11 12-3-3-6-4-9-3 2 5 3 11 3 16z" />
+              <rect x="6" y="28" width="30" height="7" rx="3.5" fill="#f4f6f9" />
+              <circle cx="40" cy="18" r="4.5" fill="#f4f6f9" />
+              <path d="M10 35c0 8 5 11 11 11s11-3 11-11c-3 2-7 3-11 3s-8-1-11-3z" fill="#f4f6f9" />
+            </svg>
+            <span>Santa</span>
+          </button>
+          <button class="character" type="button" role="radio" data-character="kuma">
+            <svg class="character__icon" viewBox="0 0 48 48" aria-hidden="true">
+              <ellipse cx="5.5" cy="25" rx="3" ry="7" fill="#2f78cc" />
+              <ellipse cx="42.5" cy="25" rx="3" ry="7" fill="#2f78cc" />
+              <rect x="5" y="5" width="38" height="38" rx="9" fill="#f4f6f9" />
+              <circle cx="14.5" cy="15" r="4" fill="#4f9be8" />
+              <circle cx="33.5" cy="15" r="4" fill="#4f9be8" />
+              <rect x="10" y="15" width="28" height="22" rx="7" fill="#4f9be8" />
+              <circle cx="18.5" cy="23" r="2.2" fill="#1d2b55" />
+              <circle cx="29.5" cy="23" r="2.2" fill="#1d2b55" />
+              <ellipse cx="24" cy="30" rx="5" ry="3.6" fill="#a9d3f7" />
+              <ellipse cx="24" cy="28.4" rx="1.7" ry="1.1" fill="#1d2b55" />
+            </svg>
+            <span>Kuma</span>
+          </button>
+        </div>
+      </section>
+
       <section class="tiles" id="tiles" aria-label="Effects">
         <button class="tile" type="button" data-key="hat" aria-pressed="true">
           <svg class="tile__icon" viewBox="0 0 48 48" aria-hidden="true">
@@ -47,7 +79,7 @@
             <path d="M16 17c3 4 13 4 16 0l2 3c-4 6-16 6-20 0z" fill="#f4f6f9" />
             <rect x="21" y="23" width="6" height="19" fill="#f4f6f9" />
           </svg>
-          <span class="tile__name">Suit</span>
+          <span class="tile__name" id="suit-name">Suit</span>
           <kbd class="tile__key">U</kbd>
         </button>
         <button class="tile" type="button" data-key="snow" aria-pressed="true">
@@ -62,7 +94,7 @@
         </button>
       </section>
 
-      <section class="sliders" aria-labelledby="outfit-name">
+      <section class="sliders" id="outfit-section" aria-labelledby="outfit-name">
         <div class="slider">
           <span class="slider__head">
             <span class="slider__name" id="outfit-name">Outfit <kbd class="slider__key">C</kbd></span>
