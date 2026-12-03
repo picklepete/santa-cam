@@ -13,6 +13,17 @@ const sendReindeer = $('send-reindeer')
 
 let state = null
 
+// In --lan mode the server prints a URL with ?key=…; remember it for this device.
+const urlKey = new URLSearchParams(location.search).get('key')
+if (urlKey) localStorage.setItem('santaKey', urlKey)
+const key = localStorage.getItem('santaKey')
+
+function post(path, body = {}) {
+  const headers = { 'Content-Type': 'application/json' }
+  if (key) headers['X-Santa-Key'] = key
+  return fetch(path, { method: 'POST', headers, body: JSON.stringify(body) })
+}
+
 function snowLabel(v) {
   if (v < 0.15) return 'Flurry'
   if (v < 0.45) return 'Light'
@@ -88,13 +99,9 @@ function update(patch, { immediate = true } = {}) {
 }
 
 function flush() {
-  const body = JSON.stringify(pending)
+  const body = pending
   pending = {}
-  fetch('/api/state', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body,
-  }).catch(() => renderStatus(null))
+  post('/api/state', body).catch(() => renderStatus(null))
 }
 
 master.addEventListener('click', () => update({ enabled: !state.enabled }))
@@ -112,10 +119,10 @@ reindeerRate.addEventListener('input', () =>
   update({ reindeerRate: Number(reindeerRate.value) }, { immediate: false })
 )
 const callReindeer = () => {
-  if (state?.enabled) fetch('/api/reindeer', { method: 'POST' })
+  if (state?.enabled) post('/api/reindeer')
 }
 sendReindeer.addEventListener('click', callReindeer)
-$('reload').addEventListener('click', () => fetch('/api/reload', { method: 'POST' }))
+$('reload').addEventListener('click', () => post('/api/reload'))
 
 document.addEventListener('keydown', (e) => {
   if (!state || e.metaKey || e.ctrlKey || e.altKey) return

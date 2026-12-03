@@ -5,6 +5,7 @@
 #   ./start.sh         control panel on this Mac only
 #   ./start.sh --lan   also reachable from your phone on the same Wi-Fi
 cd "${0:A:h}"
+LOG="$PWD/server.log"
 
 HOST=127.0.0.1
 if [[ "$1" == "--lan" ]]; then
@@ -18,10 +19,10 @@ if curl -s -o /dev/null http://127.0.0.1:8765/; then
     exit 1
   fi
 else
-  HOST=$HOST nohup node server.js > /tmp/santa-cam-server.log 2>&1 &
+  HOST=$HOST nohup node server.js > "$LOG" 2>&1 &
   sleep 0.7
 fi
-cat /tmp/santa-cam-server.log 2>/dev/null
+cat "$LOG" 2>/dev/null
 
 if pgrep -x OBS > /dev/null; then
   echo "OBS is already running. If the overlay shows nothing, quit OBS and run this again."

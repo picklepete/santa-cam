@@ -50,8 +50,8 @@ remembered between runs.
 ### From your phone
 
 Run `./start.sh --lan` instead and open the "From your phone" address it
-prints. Anyone on the same network can then reach the panel, so use this on
-networks you trust.
+prints. That address carries a key that changes on every start; without it,
+other devices on the network can see the panel but can't change anything.
 
 ## Troubleshooting
 
@@ -64,7 +64,7 @@ networks you trust.
   Login Items & Extensions → Camera Extensions. Restart the meeting app after.
 - **Overlay looks offset from your face:** keep the camera and overlay layers
   both filling the 1920×1080 canvas (Edit Transform → Reset in OBS).
-- Server log: `/tmp/santa-cam-server.log`. Stop the server with
+- Server log: `server.log` in this folder. Stop the server with
   `pkill -f 'node server.js'`.
 
 ## Setup notes (already done on this Mac)

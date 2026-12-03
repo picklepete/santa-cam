@@ -8,11 +8,15 @@ import { readFileSync, watch } from 'node:fs'
 import { extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { networkInterfaces } from 'node:os'
+import { randomBytes, timingSafeEqual } from 'node:crypto'
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)))
 const PORT = Number(process.env.PORT || 8765)
 const HOST = process.env.HOST || '127.0.0.1'
 const STATE_FILE = join(ROOT, 'state.json')
+const LAN = HOST === '0.0.0.0'
+// In --lan mode other devices must present this key (it's in the printed URL).
+const LAN_KEY = LAN ? randomBytes(12).toString('base64url') : null
 
 // URL prefix -> folder on disk.
 const MOUNTS = [
@@ -133,6 +137,57 @@ try {
   })
 } catch {
   // Watching is a convenience only.
+}
+
+// ---------------------------------------------------------------------------
+// Request checks
+//
+// Only this server's own pages may use it: other websites open in your browser
+// must not be able to change your video, and DNS rebinding must not let them
+// read it either.
+
+function lanAddresses() {
+  const out = []
+  for (const addrs of Object.values(networkInterfaces())) {
+    for (const a of addrs || []) if (a.family === 'IPv4' && !a.internal) out.push(a.address)
+  }
+  return out
+}
+
+function allowedHost(hostHeader) {
+  if (!hostHeader) return false
+  const names = ['127.0.0.1', 'localhost', ...(LAN ? lanAddresses() : [])]
+  return names.some((n) => hostHeader === `${n}:${PORT}`)
+}
+
+const isLoopback = (req) =>
+  ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
+
+function keyMatches(given) {
+  if (!LAN_KEY || typeof given !== 'string') return false
+  const a = Buffer.from(given)
+  const b = Buffer.from(LAN_KEY)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+// Returns an error message, or null when the request may go ahead.
+function rejectReason(req) {
+  if (!allowedHost(req.headers.host)) return 'Unknown host'
+  if (req.method !== 'POST') return null
+  const origin = req.headers.origin
+  if (origin) {
+    let originHost = null
+    try {
+      originHost = new URL(origin).host
+    } catch {}
+    if (originHost !== req.headers.host) return 'Cross-origin request'
+  }
+  // Forces a CORS preflight for any cross-site attempt, which we never answer.
+  if (!String(req.headers['content-type'] || '').startsWith('application/json')) {
+    return 'Expected application/json'
+  }
+  if (!isLoopback(req) && !keyMatches(req.headers['x-santa-key'])) return 'Missing key'
+  return null
 }
 
 // ---------------------------------------------------------------------------
@@ -257,6 +312,11 @@ async function handleApi(req, res, url) {
 
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost')
+  const reason = rejectReason(req)
+  if (reason) {
+    json(res, 403, { error: reason })
+    return
+  }
   try {
     if (url.pathname.startsWith('/api/')) {
       await handleApi(req, res, url)
@@ -283,13 +343,9 @@ createServer(async (req, res) => {
 }).listen(PORT, HOST, () => {
   console.log(`Santa cam overlay:       http://127.0.0.1:${PORT}/`)
   console.log(`Santa cam control panel: http://127.0.0.1:${PORT}/control`)
-  if (HOST === '0.0.0.0') {
-    for (const addrs of Object.values(networkInterfaces())) {
-      for (const a of addrs || []) {
-        if (a.family === 'IPv4' && !a.internal) {
-          console.log(`From your phone:         http://${a.address}:${PORT}/control`)
-        }
-      }
+  if (LAN) {
+    for (const address of lanAddresses()) {
+      console.log(`From your phone:         http://${address}:${PORT}/control?key=${LAN_KEY}`)
     }
   }
 })
